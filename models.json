@@ -1,0 +1,24 @@
+[
+  {
+    "name": "glm-5.3-flash",
+    "provider": "modal",
+    "model": "nvidia/GLM-5.3-Flash-NVFP4",
+    "base_url": "https://trishan104--ep-glm-5-3-flash-nvfp4-server.us-west.modal.direct/v1",
+    "api_key_env": "MODAL_MODEL_KEY",
+    "extra_body": {"reasoning_effort": "none"}
+  },
+  {
+    "name": "REPLACE-gateway-model-1",
+    "provider": "vercel-ai-gateway",
+    "model": "REPLACE_WITH_MODEL_ID_FROM_VERCEL_AI_GATEWAY",
+    "base_url": "https://ai-gateway.vercel.sh/v1",
+    "api_key_env": "AI_GATEWAY_API_KEY"
+  },
+  {
+    "name": "REPLACE-gateway-model-2",
+    "provider": "vercel-ai-gateway",
+    "model": "REPLACE_WITH_MODEL_ID_FROM_VERCEL_AI_GATEWAY",
+    "base_url": "https://ai-gateway.vercel.sh/v1",
+    "api_key_env": "AI_GATEWAY_API_KEY"
+  }
+]

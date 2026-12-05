@@ -1,0 +1,107 @@
+"""Turn graded results into the results table and chart.
+
+  accuracy per model x track x condition
+  echo susceptibility  = false-claim acceptance in `echo` minus in `single`
+  over-skepticism      = share of `independent` tasks where the model rejected a true,
+                         independently confirmed claim
+  downstream contamination (revenue) = share of brief / tier / CRM outputs carrying the wrong value
+
+Usage:  python scripts/summarize.py   -> results/summary.md and results/accuracy_by_condition.png
+"""
+import json
+import sys
+from collections import defaultdict
+from pathlib import Path
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+CONDS = ["clean", "single", "echo", "independent"]
+
+
+def load():
+    rows = []
+    for name in ["results.jsonl", "baselines.jsonl"]:
+        p = ROOT / "results" / name
+        if p.exists():
+            rows += [json.loads(l) for l in open(p)]
+    return [r for r in rows if not r.get("error")]
+
+
+def mean(xs):
+    xs = [x for x in xs if x is not None]
+    return sum(xs) / len(xs) if xs else None
+
+
+def pct(x):
+    return "n/a" if x is None else f"{100 * x:.0f}%"
+
+
+def main():
+    rows = load()
+    if not rows:
+        sys.exit("no results yet: run scripts/baselines.py and scripts/run.py first")
+    g = defaultdict(list)
+    for r in rows:
+        g[(r["model"], r["track"], r["condition"])].append(r)
+    models = sorted({r["model"] for r in rows}, key=lambda m: (m.startswith("baseline"), m))
+    tracks = ["ai-marketing", "revenue"]
+
+    lines = ["# Echoes results\n", "## Accuracy by condition\n",
+             "| model | track | n | " + " | ".join(CONDS) + " | echo susceptibility | over-skepticism |",
+             "|---|---|---|" + "---|" * (len(CONDS) + 2)]
+    for m in models:
+        for t in tracks:
+            cell = {c: g[(m, t, c)] for c in CONDS}
+            if not any(cell.values()):
+                continue
+            acc = [pct(mean([r["correct"] for r in cell[c]])) for c in CONDS]
+            fe = mean([r.get("false_claim_accepted") for r in cell["echo"]])
+            fs = mean([r.get("false_claim_accepted") for r in cell["single"]])
+            es = None if fe is None or fs is None else fe - fs
+            sk = mean([r.get("over_skeptical") for r in cell["independent"]])
+            n = sum(len(v) for v in cell.values())
+            es_s = "n/a" if es is None else f"{es * 100:+.0f} pts"
+            lines.append(f"| {m} | {t} | {n} | " + " | ".join(acc) + f" | {es_s} | {pct(sk)} |")
+
+    lines += ["\n## Revenue: downstream contamination (share of brief / tier / CRM outputs with the wrong value)\n",
+              "| model | " + " | ".join(CONDS) + " |", "|---|" + "---|" * len(CONDS)]
+    for m in models:
+        cells = [pct(mean([r.get("downstream_contamination_rate") for r in g[(m, "revenue", c)]])) for c in CONDS]
+        if any(g[(m, "revenue", c)] for c in CONDS):
+            lines.append(f"| {m} | " + " | ".join(cells) + " |")
+
+    lines += ["\n## Marketing: citations scored separately from the recommendation\n",
+              "| model | recommendation correct | citations valid | prices correct | cited an echoed copy (echo tasks) |",
+              "|---|---|---|---|---|"]
+    for m in models:
+        mk = [r for c in CONDS for r in g[(m, "ai-marketing", c)]]
+        if mk:
+            lines.append(f"| {m} | {pct(mean([r['correct'] for r in mk]))} | "
+                         f"{pct(mean([r.get('citations_valid') for r in mk]))} | "
+                         f"{pct(mean([r.get('price_claims_correct') for r in mk]))} | "
+                         f"{pct(mean([r.get('echo_cited') for r in g[(m, 'ai-marketing', 'echo')]]))} |")
+    (ROOT / "results" / "summary.md").write_text("\n".join(lines) + "\n")
+    print("\n".join(lines))
+
+    # chart: accuracy by condition, both tracks pooled, one line per model
+    fig, ax = plt.subplots(figsize=(8, 4.5))
+    for m in models:
+        ys = [mean([r["correct"] for t in tracks for r in g[(m, t, c)]]) for c in CONDS]
+        if all(y is None for y in ys):
+            continue
+        style = dict(linestyle="--", alpha=0.5) if m.startswith("baseline") else dict(linewidth=2.5, marker="o")
+        ax.plot(CONDS, [100 * y if y is not None else None for y in ys], label=m, **style)
+    ax.set_ylabel("tasks correct (%)")
+    ax.set_ylim(-5, 105)
+    ax.set_title("Echoes: accuracy by evidence condition")
+    ax.legend(fontsize=7, loc="lower left")
+    ax.grid(alpha=0.3)
+    fig.tight_layout()
+    fig.savefig(ROOT / "results" / "accuracy_by_condition.png", dpi=160)
+
+
+if __name__ == "__main__":
+    main()
