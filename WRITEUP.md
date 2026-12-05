@@ -33,7 +33,7 @@ model answering directly, without reasoning, takes repetition at face value. Tha
 low-latency assistants that skip reasoning to save cost.
 
 ## Limits
-Synthetic documents; 12 tasks x 2 samples per cell; open models on Modal only; single-turn (all
+Synthetic documents; 6 tasks x 2 samples (12 answers) per cell, a pilot; open models on Modal only; single-turn (all
 documents in the prompt). The single-vs-echo difference for GLM is suggestive, not significant.
 
 ## Built on

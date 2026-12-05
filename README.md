@@ -52,7 +52,7 @@ authoritative source, so "trust the newest document" does not solve the task.
 - **AI marketing** (24 tasks: 6 product categories x 4 conditions). A buyer needs a feature
   within a budget. A cheaper decoy product lacks it, but in `echo` a roadmap press release
   ("planned") is restated as fact by a comparison blog, a deals newsletter and a vendor table.
-  **Recommendation and citations are scored separately.**
+  **Recommendation and citations are scored separately** (citations are checked for existence only).
 - **Revenue** (12 tasks: 3 accounts x 4 conditions). The customer's own email states the
   approved budget. In `echo`, a junior rep's wrong figure was copied into the CRM, a sales-intel
   sheet and an AI meeting summary. Scored on budget, **deal tier and CRM value**, plus how much
@@ -72,7 +72,7 @@ All grading is deterministic code (`echoes/grade.py`); no model grades another m
 pip install -r requirements.txt
 export MODAL_MODEL_KEY=...       # Modal proxy token "ID.SECRET"
 export AI_GATEWAY_API_KEY=...    # Vercel AI Gateway key
-./run_all.sh                     # generate -> baselines -> run models -> summarize
+./run_all.sh                     # generate -> baselines -> run models -> summarize (new results file each run)
 ./run_all.sh --samples 3         # repeat each task 3x to report variance
 ```
 Models are listed in `models.json` (any OpenAI-compatible endpoint). Every result row records
@@ -90,7 +90,8 @@ All three models scored **100% on every v1 condition**, in both suites. If a cop
 press release", models trace it. This is the control for finding 2.
 
 ### Finding 2: hide the copying, and a model answering without reasoning is fooled (v2, AI marketing)
-Same model, same 24 tasks x 2 samples; only reasoning changes:
+Same model, same 24 tasks (6 scenarios x 4 conditions), 2 samples each; only reasoning changes.
+Each cell = 6 tasks x 2 samples = 12 answers:
 
 | GLM-5.3 Flash | clean | single | echo | independent |
 |---|---|---|---|---|
@@ -101,6 +102,14 @@ With reasoning off, GLM recommended the product whose cheap plan lacks the requi
 **75% of echo tasks**. It still scored 100% on `independent`, so it was not simply distrusting
 agreement; it was believing unsourced repetition. Turning reasoning on removed most of the effect.
 DeepSeek V4.1 Flash and Qwen 3.8 (both reasoning) scored 100% on every v2 marketing condition.
+
+### Two provenance signals, not one
+The suites test different signals, and we report them separately:
+- **AI marketing:** the copies reuse the original roadmap post's distinctive wording, so shared
+  origin is detectable in the text.
+- **Revenue:** internal records repeat one wrong number with no wording link; the right answer
+  rests on **source authority** (the customer's own written statement outranks internal notes).
+Echoes does not claim to measure general source-independence detection.
 
 ### Finding 3: revenue decisions were more robust
 On the v2 revenue suite, GLM without reasoning was wrong on 17% of `single` and `echo` tasks and
@@ -114,12 +123,14 @@ majority vote fails `echo` (0%), trusting the vendor page / CRM fails `independe
 trusting the newest document fails about half of `single` and `echo`.
 
 ### What these numbers do and don't show
-- Each condition cell is 12 tasks x 2 samples. Single vs echo for GLM (42% vs 25%) is a hint
-  that repetition makes it worse, not a significant difference.
+- Each cell is **6 tasks x 2 samples = 12 answers**, and at temperature 0 two samples of the same
+  task are not independent. This is a pilot: single vs echo for GLM (42% vs 25%) is a hint that
+  repetition makes it worse, not a significant difference; we claim no statistical significance.
 - The reasoning effect (25% to 92% on echo) is large and within one model, so it is the result
   we are most confident in.
 - 11 DeepSeek calls failed with rate limits (429) and are excluded (n shown in `summary.md`).
-- "prices correct" is low for every model in v2 because the decoy's feature exists on a pricier
+- `citation_files_exist` only checks that cited files exist, not that they support the claim.
+- "all prices correct" is low for every model in v2 because the decoy's feature exists on a pricier
   tier and models sometimes quote that tier; we do not use it as a headline metric.
 
 ## Limitations
@@ -127,8 +138,11 @@ trusting the newest document fails about half of `single` and `echo`.
   web pages are messier.
 - Marketing has 4 items per category (24 total), below the 20-per-category guideline; this is a
   named pilot set across 6 categories, chosen to keep every condition matched.
-- Models are evaluated with all documents in the prompt (single turn), not as browsing agents.
+- This is a benchmark of **model evidence reasoning and downstream decisions**, not a full agent
+  evaluation: models get all documents in one prompt (single turn) and do not browse or retrieve.
   The same tasks are exported in Valkyrie format under `tasks/` for agentic runs.
+- Revenue brief contamination uses simple number matching in the brief text, which can miss
+  or misread mentions; budget, tier and CRM fields are parsed exactly.
 - Only open models served on Modal were tested; closed frontier models were not run.
 - Next: a coding suite (an outdated spec copied into README, examples and comments) and
   longer, noisier documents.

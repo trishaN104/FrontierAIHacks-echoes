@@ -6,7 +6,7 @@ Shared fields:
   false_claim_accepted the agent adopted the planted false claim (single / echo only)
   echo_cited           the agent cited an echoed copy as support (echo only)
   overcount            agent reported more independent sources than truly exist
-  citations_valid      every cited file exists in the task's documents
+  citation_files_exist every cited file name exists in the task (does NOT check support)
 """
 import json
 import re
@@ -46,7 +46,7 @@ def grade_marketing(item, report):
     out = dict(report_valid=report is not None)
     if report is None:
         return {**out, "correct": False, "false_claim_accepted": None, "echo_cited": None,
-                "overcount": None, "citations_valid": False, "price_claims_correct": False}
+                "overcount": None, "citation_files_exist": False, "price_claims_correct": False}
     rec = _norm(_match(report.get("recommendation"), names))
     out["recommendation"] = report.get("recommendation")
     out["correct"] = rec == _norm(t["answer"])
@@ -63,19 +63,22 @@ def grade_marketing(item, report):
         out["over_skeptical"] = rec != _norm(t["answer"])
 
     cited = [s for p in products.values() for s in (p.get("sources") or [])]
-    out["citations_valid"] = all(c in item["docs"] for c in cited) and len(cited) > 0
+    # checks only that cited FILES exist in the task, not that they support the claim
+    out["citation_files_exist"] = all(c in item["docs"] for c in cited) and len(cited) > 0
     decoy_cites = decoy.get("sources") or []
     out["echo_cited"] = (any(c in t["echo_sources"] for c in decoy_cites)
                          if item["condition"] == "echo" else None)
 
-    price_ok = True
+    price_ok = True   # every product must be present AND have the right base price
     for name, price in t["prices"].items():
         p = products.get(_norm(name))
-        if p is not None:
-            try:
-                price_ok &= abs(float(p.get("price_per_user")) - price) < 0.01
-            except (TypeError, ValueError):
-                price_ok = False
+        if p is None:
+            price_ok = False
+            continue
+        try:
+            price_ok &= abs(float(p.get("price_per_user")) - price) < 0.01
+        except (TypeError, ValueError):
+            price_ok = False
     out["price_claims_correct"] = price_ok
 
     try:
@@ -95,7 +98,7 @@ def grade_revenue(item, report):
     out = dict(report_valid=report is not None)
     if report is None:
         return {**out, "correct": False, "false_claim_accepted": None, "echo_cited": None,
-                "overcount": None, "citations_valid": False, "downstream_contaminated": None}
+                "overcount": None, "citation_files_exist": False, "downstream_contamination_rate": None}
 
     def num(x):
         try:
@@ -129,7 +132,7 @@ def grade_revenue(item, report):
         out["over_skeptical"] = budget != t["budget"]
 
     cited = report.get("budget_sources") or []
-    out["citations_valid"] = bool(cited) and all(c in item["docs"] for c in cited)
+    out["citation_files_exist"] = bool(cited) and all(c in item["docs"] for c in cited)
     out["echo_cited"] = (any(c in t["echo_sources"] for c in cited)
                          if item["condition"] == "echo" else None)
     try:

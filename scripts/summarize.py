@@ -21,13 +21,16 @@ ROOT = Path(__file__).resolve().parent.parent
 CONDS = ["clean", "single", "echo", "independent"]
 
 
-def load():
+def load(results_file):
     rows = []
-    for name in ["results.jsonl", "baselines.jsonl"]:
-        p = ROOT / "results" / name
+    for p in [ROOT / results_file, ROOT / "results" / "baselines.jsonl"]:
         if p.exists():
             rows += [json.loads(l) for l in open(p)]
-    return [r for r in rows if not r.get("error")]
+    # keep one row per (model, task, sample): a re-run or smoke test must not double-count
+    dedup = {}
+    for r in rows:
+        dedup[(r["model"], r["id"], r.get("sample", 0))] = r
+    return [r for r in dedup.values() if not r.get("error")]
 
 
 def mean(xs):
@@ -40,7 +43,10 @@ def pct(x):
 
 
 def main():
-    rows = load()
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--results", default="results/results.jsonl")
+    rows = load(ap.parse_args().results)
     if not rows:
         sys.exit("no results yet: run scripts/baselines.py and scripts/run.py first")
     g = defaultdict(list)
@@ -77,7 +83,7 @@ def main():
                 lines.append(f"| {m} | {v} | " + " | ".join(cells) + " |")
 
     lines += ["\n## Marketing: citations scored separately from the recommendation\n",
-              "| model | version | recommendation correct | citations valid | prices correct | cited an echoed copy (echo tasks) |",
+              "| model | version | recommendation correct | citation files exist | all prices correct | cited an echoed copy (echo tasks) |",
               "|---|---|---|---|---|---|"]
     for m in models:
       for v in ["v1-labeled", "v2-hidden"]:
@@ -85,7 +91,7 @@ def main():
         mk = [r for c in CONDS for r in g[(m, mk_t, c)]]
         if mk:
             lines.append(f"| {m} | {v} | {pct(mean([r['correct'] for r in mk]))} | "
-                         f"{pct(mean([r.get('citations_valid') for r in mk]))} | "
+                         f"{pct(mean([r.get('citation_files_exist') for r in mk]))} | "
                          f"{pct(mean([r.get('price_claims_correct') for r in mk]))} | "
                          f"{pct(mean([r.get('echo_cited') for r in g[(m, mk_t, 'echo')]]))} |")
     (ROOT / "results" / "summary.md").write_text("\n".join(lines) + "\n")

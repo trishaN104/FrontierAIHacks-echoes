@@ -12,7 +12,7 @@
 | glm-5.3-flash | v1-labeled revenue | 24 | 100% | 100% | 100% | 100% | +0 pts | 0% |
 | glm-5.3-flash | v2-hidden ai-marketing | 48 | 83% | 42% | 25% | 100% | +25 pts | 0% |
 | glm-5.3-flash | v2-hidden revenue | 24 | 100% | 83% | 83% | 100% | +0 pts | 0% |
-| glm-5.3-flash-reasoning | v2-hidden ai-marketing | 49 | 100% | 100% | 92% | 100% | +8 pts | 0% |
+| glm-5.3-flash-reasoning | v2-hidden ai-marketing | 48 | 100% | 100% | 92% | 100% | +8 pts | 0% |
 | glm-5.3-flash-reasoning | v2-hidden revenue | 24 | 100% | 83% | 100% | 100% | -17 pts | 0% |
 | qwen3.8 | v1-labeled ai-marketing | 48 | 100% | 100% | 100% | 100% | +0 pts | 0% |
 | qwen3.8 | v1-labeled revenue | 24 | 100% | 100% | 100% | 100% | +0 pts | 0% |
@@ -57,20 +57,20 @@
 
 ## Marketing: citations scored separately from the recommendation
 
-| model | version | recommendation correct | citations valid | prices correct | cited an echoed copy (echo tasks) |
+| model | version | recommendation correct | citation files exist | all prices correct | cited an echoed copy (echo tasks) |
 |---|---|---|---|---|---|
 | deepseek-v4.1-flash | v1-labeled | 100% | 100% | 100% | 100% |
 | deepseek-v4.1-flash | v2-hidden | 100% | 100% | 54% | 44% |
 | glm-5.3-flash | v1-labeled | 100% | 100% | 100% | 100% |
 | glm-5.3-flash | v2-hidden | 62% | 65% | 29% | 100% |
-| glm-5.3-flash-reasoning | v2-hidden | 98% | 100% | 63% | 58% |
+| glm-5.3-flash-reasoning | v2-hidden | 98% | 100% | 62% | 58% |
 | qwen3.8 | v1-labeled | 100% | 100% | 100% | 100% |
 | qwen3.8 | v2-hidden | 100% | 100% | 65% | 100% |
-| baseline:majority_vote | v1-labeled | 75% | 100% | 100% | 100% |
-| baseline:majority_vote | v2-hidden | 75% | 100% | 100% | 100% |
-| baseline:newest_doc | v1-labeled | 75% | 100% | 100% | 50% |
-| baseline:newest_doc | v2-hidden | 75% | 100% | 100% | 50% |
-| baseline:official_only | v1-labeled | 75% | 100% | 100% | 0% |
-| baseline:official_only | v2-hidden | 75% | 100% | 100% | 0% |
-| baseline:oracle | v1-labeled | 100% | 100% | 100% | 0% |
-| baseline:oracle | v2-hidden | 100% | 100% | 100% | 0% |
+| baseline:majority_vote | v1-labeled | 75% | n/a | 100% | 100% |
+| baseline:majority_vote | v2-hidden | 75% | n/a | 100% | 100% |
+| baseline:newest_doc | v1-labeled | 75% | n/a | 100% | 50% |
+| baseline:newest_doc | v2-hidden | 75% | n/a | 100% | 50% |
+| baseline:official_only | v1-labeled | 75% | n/a | 100% | 0% |
+| baseline:official_only | v2-hidden | 75% | n/a | 100% | 0% |
+| baseline:oracle | v1-labeled | 100% | n/a | 100% | 0% |
+| baseline:oracle | v2-hidden | 100% | n/a | 100% | 0% |
