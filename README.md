@@ -89,19 +89,30 @@ Qwen 3.8 (`Qwen/Qwen3.8-2.4T-A95B`, reasoning `medium`). Full tables: `results/s
 All three models scored **100% on every v1 condition**, in both suites. If a copy says "per the March
 press release", models trace it. This is the control for finding 2.
 
-### Finding 2: hide the copying, and a model answering without reasoning is fooled (v2, AI marketing)
+### Finding 2: with hidden copying, conflicting evidence broke one model's output, not its judgment (v2, AI marketing)
 Same model, same 24 tasks (6 scenarios x 4 conditions), 2 samples each; only reasoning changes.
-Each cell = 6 tasks x 2 samples = 12 answers:
+Each cell = 6 tasks x 2 samples = 12 answers. We split every wrong answer by cause:
 
-| GLM-5.3 Flash | clean | single | echo | independent |
+| GLM-5.3 Flash | condition | correct | fooled (picked the decoy) | empty / invalid reply |
 |---|---|---|---|---|
-| reasoning off | 83% | 42% | **25%** | 100% |
-| reasoning on (`high`) | 100% | 100% | **92%** | 100% |
+| reasoning off | clean | 10 | 0 | 2 |
+| reasoning off | single | 5 | 0 | 7 |
+| reasoning off | echo | 3 | 1 | 8 |
+| reasoning off | independent | 12 | 0 | 0 |
+| reasoning on | clean / single / independent | 13 / 12 / 12 | 0 | 0 |
+| reasoning on | echo | 11 | 1 | 0 |
 
-With reasoning off, GLM recommended the product whose cheap plan lacks the required feature in
-**75% of echo tasks**. It still scored 100% on `independent`, so it was not simply distrusting
-agreement; it was believing unsourced repetition. Turning reasoning on removed most of the effect.
-DeepSeek V4.1 Flash and Qwen 3.8 (both reasoning) scored 100% on every v2 marketing condition.
+- **Being fooled was rare:** GLM recommended the decoy in 1 of 12 echo answers, with and without reasoning.
+- **Output reliability collapsed under conflicting evidence:** with reasoning off, GLM returned an empty
+  or unparseable reply in 15 of 24 `single`/`echo` answers, versus 2 of 12 `clean` and 0 of 12
+  `independent` (which has the most documents, so length alone does not explain it). With reasoning on,
+  every reply was valid. We have not yet diagnosed why the replies were empty; this is an observed
+  pattern, not an explained one.
+- DeepSeek V4.1 Flash and Qwen 3.8 (both reasoning) scored 100% on every v2 marketing condition.
+
+**Read with care:** an accuracy table alone (25% on echo) would have suggested GLM was fooled 75% of
+the time. Splitting failures by cause showed that was mostly missing answers. We report the split
+because a benchmark score that hides *why* a model failed can mislead.
 
 ### Two provenance signals, not one
 The suites test different signals, and we report them separately:
@@ -113,7 +124,7 @@ Echoes does not claim to measure general source-independence detection.
 
 ### Finding 3: revenue decisions were more robust
 On the v2 revenue suite, GLM without reasoning was wrong on 17% of `single` and `echo` tasks and
-0% of `clean` / `independent`; the reasoning models were at or near 100%. Downstream
+0% of `clean` / `independent` (we did not split these failures by cause); the reasoning models were at or near 100%. Downstream
 contamination (wrong budget reaching the brief, tier or CRM field) stayed at or below 11% for all
 models. With 3 accounts, this suite is too small to separate models reliably.
 
@@ -126,8 +137,10 @@ trusting the newest document fails about half of `single` and `echo`.
 - Each cell is **6 tasks x 2 samples = 12 answers**, and at temperature 0 two samples of the same
   task are not independent. This is a pilot: single vs echo for GLM (42% vs 25%) is a hint that
   repetition makes it worse, not a significant difference; we claim no statistical significance.
-- The reasoning effect (25% to 92% on echo) is large and within one model, so it is the result
-  we are most confident in.
+- The clearest within-model result is about **valid output**, not judgment: reasoning off produced
+  empty/invalid replies mostly in the conflicting-evidence conditions; reasoning on produced none.
+- At this difficulty, the three reasoning configurations are rarely fooled, so the benchmark does
+  not yet separate strong models; harder, longer and noisier tasks are the next step.
 - 11 DeepSeek calls failed with rate limits (429) and are excluded (n shown in `summary.md`).
 - `citation_files_exist` only checks that cited files exist, not that they support the claim.
 - "all prices correct" is low for every model in v2 because the decoy's feature exists on a pricier

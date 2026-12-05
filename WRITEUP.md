@@ -23,17 +23,20 @@ least one condition; an oracle scores 100%.
 
 ## Findings
 1. With labeled copying (v1), all three models scored 100% everywhere.
-2. With hidden copying (v2), GLM-5.3 Flash without reasoning recommended the wrong product in 75%
-   of echo tasks (25% correct, vs 83% on clean and 100% on independent). The same model with
-   reasoning on scored 92% on echo. DeepSeek V4.1 Flash and Qwen 3.8 (reasoning) scored 100%.
-3. Revenue decisions were more robust: at most 17% wrong for GLM without reasoning.
+2. With hidden copying (v2), models were rarely fooled: GLM-5.3 Flash picked the decoy in 1 of 12
+   echo answers, with or without reasoning; DeepSeek V4.1 Flash and Qwen 3.8 scored 100%.
+3. What did break was output reliability. With reasoning off, GLM returned an empty or unparseable
+   reply in 15 of 24 answers when the documents conflicted (single/echo), versus 2 of 12 clean and
+   0 of 12 independent. With reasoning on, every reply was valid. The cause is not yet diagnosed.
+4. A plain accuracy score (25% on echo) would have suggested GLM was fooled 75% of the time;
+   splitting failures by cause showed that was mostly missing answers. Echoes reports both.
 
-Takeaway: in these tasks, the failure is not that models can't detect copied claims; it's that a
-model answering directly, without reasoning, takes repetition at face value. That matters for
-low-latency assistants that skip reasoning to save cost.
+Takeaway: at this difficulty, strong models are not fooled by echoed misinformation, but conflicting
+evidence can make a fast, non-reasoning configuration fail to answer at all. The next version needs
+longer, noisier tasks to stress model judgment, not just output.
 
 ## Limits
-Synthetic documents; 6 tasks x 2 samples (12 answers) per cell, a pilot; open models on Modal only; single-turn (all
+Synthetic documents; 6 tasks x 2 samples (12 answers) per cell, a pilot; empty-reply cause undiagnosed; open models on Modal only; single-turn (all
 documents in the prompt). The single-vs-echo difference for GLM is suggestive, not significant.
 
 ## Built on
