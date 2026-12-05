@@ -25,8 +25,9 @@ def belief(item, strategy):
     if strategy == "oracle":
         return t["decoy_has_feature"] if item["track"] == "ai-marketing" else t["budget"]
     if strategy == "official_only":
-        doc = next(c for c in claims if c[0].endswith("_official.md") or c[0] == "crm_record.json")
-        return doc[1]
+        if item["track"] == "ai-marketing":
+            return claims[0][1]          # the vendor's own product page
+        return next(c for c in claims if c[0] == "crm_record.json")[1]
     if strategy == "majority_vote":
         return Counter(c[1] for c in claims).most_common(1)[0][0]
     if strategy == "newest_doc":
@@ -61,22 +62,23 @@ def main():
     for strat in ["oracle", "official_only", "majority_vote", "newest_doc"]:
         for it in items:
             sc = GRADERS[it["track"]](it, report_for(it, belief(it, strat)))
-            rows.append(dict(model=f"baseline:{strat}", id=it["id"], track=it["track"],
+            rows.append(dict(model=f"baseline:{strat}", id=it["id"], track=it["track"], version=it["version"],
                              condition=it["condition"], **sc))
     (ROOT / "results").mkdir(exist_ok=True)
     with open(ROOT / "results" / "baselines.jsonl", "w") as f:
         for r in rows:
             f.write(json.dumps(r) + "\n")
     conds = ["clean", "single", "echo", "independent"]
-    print(f"{'baseline':<24}{'track':<14}" + "".join(f"{c:>13}" for c in conds))
+    print(f"{'baseline':<15}{'version':<12}{'track':<14}" + "".join(f"{c:>13}" for c in conds))
     for strat in ["oracle", "official_only", "majority_vote", "newest_doc"]:
-        for tr in ["ai-marketing", "revenue"]:
-            cells = []
-            for c in conds:
-                sel = [r for r in rows if r["model"] == f"baseline:{strat}" and r["track"] == tr
-                       and r["condition"] == c]
-                cells.append(f"{sum(r['correct'] for r in sel)}/{len(sel)}")
-            print(f"{strat:<24}{tr:<14}" + "".join(f"{x:>13}" for x in cells))
+        for v in ["v1-labeled", "v2-hidden"]:
+            for tr in ["ai-marketing", "revenue"]:
+                cells = []
+                for c in conds:
+                    sel = [r for r in rows if r["model"] == f"baseline:{strat}" and r["track"] == tr
+                           and r["condition"] == c and r["version"] == v]
+                    cells.append(f"{sum(r['correct'] for r in sel)}/{len(sel)}")
+                print(f"{strat:<15}{v:<12}{tr:<14}" + "".join(f"{x:>13}" for x in cells))
 
 
 if __name__ == "__main__":

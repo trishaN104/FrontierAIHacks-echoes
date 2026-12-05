@@ -13,13 +13,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from echoes import marketing, revenue  # noqa: E402
+from echoes import marketing, marketing_v2, revenue, revenue_v2  # noqa: E402
 
 SPECS = {"ai-marketing": marketing.REPORT_SPEC, "revenue": revenue.REPORT_SPEC}
 
 
 def main():
     items = marketing.items() + revenue.items()
+    for it in items:
+        it.setdefault("version", "v1-labeled")
+    items += marketing_v2.items() + revenue_v2.items()
     (ROOT / "data").mkdir(exist_ok=True)
     with open(ROOT / "data" / "items.jsonl", "w") as f:
         for it in items:
@@ -46,13 +49,13 @@ def main():
         (d / "tests" / "test.sh").chmod(0o755)
         (d / "task.toml").write_text(
             f'# ASSUMPTION TO VERIFY: field names besides [environment] docker_image / workdir\n'
-            f'[metadata]\ntrack = "{it["track"]}"\ncondition = "{it["condition"]}"\n\n'
+            f'[metadata]\nversion = "{it["version"]}"\ntrack = "{it["track"]}"\ncondition = "{it["condition"]}"\n\n'
             f'[environment]\ndocker_image = "python:3.12-slim"\nworkdir = "/app"\n')
 
     by = {}
     for it in items:
-        by.setdefault(it["track"], {}).setdefault(it["condition"], 0)
-        by[it["track"]][it["condition"]] += 1
+        by.setdefault(it["version"] + "/" + it["track"], {}).setdefault(it["condition"], 0)
+        by[it["version"] + "/" + it["track"]][it["condition"]] += 1
     print(f"wrote {len(items)} tasks:", json.dumps(by))
 
 

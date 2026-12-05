@@ -67,7 +67,7 @@ def run_one(model, item, sample):
         raw, usage, err = None, {}, str(e)
     scores = GRADERS[item["track"]](item, parse_json(raw))
     return dict(model=model["name"], model_id=model["model"], provider=model.get("provider"),
-                run_date=dt.date.today().isoformat(), sample=sample, id=item["id"],
+                run_date=dt.date.today().isoformat(), sample=sample, id=item["id"], version=item.get("version"),
                 track=item["track"], condition=item["condition"], seconds=round(time.time() - started, 1),
                 usage=usage, error=err, raw=raw, **scores)
 
@@ -75,6 +75,7 @@ def run_one(model, item, sample):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--models", nargs="*", help="model names from models.json (default: all)")
+    ap.add_argument("--version", help="only tasks of this version, e.g. v2-hidden")
     ap.add_argument("--limit", type=int, help="only the first N tasks (smoke test)")
     ap.add_argument("--samples", type=int, default=1)
     ap.add_argument("--workers", type=int, default=8)
@@ -85,6 +86,8 @@ def main():
     if a.models:
         models = [m for m in models if m["name"] in a.models]
     items = [json.loads(l) for l in open(ROOT / "data" / "items.jsonl")]
+    if a.version:
+        items = [it for it in items if it.get("version") == a.version]
     if a.limit:
         items = items[: a.limit]
     jobs = [(m, it, s) for m in models for it in items for s in range(a.samples)]

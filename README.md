@@ -8,7 +8,7 @@ as proof. But copies are not confirmations: a review site, a newsletter and a sp
 all repeat one old press release are one piece of evidence, not three. Echoes measures whether
 that repetition changes what an agent **recommends, records and decides**.
 
-Tracks: **AI marketing** and **Revenue**. *(Coding suite: planned, see Limitations.)*
+Tracks: **AI marketing** and **Revenue**.
 
 ## Prior work this builds on
 - **Evidence Laundering** (Zhou et al., EMNLP 2026) showed deep-research agents give reworded
@@ -80,7 +80,47 @@ the model ID, provider and run date. Tasks are also exported in Valkyrie dataset
 `tasks/` (`tests/test.sh` grades `report.json`).
 
 ## Results
-*To be filled from `results/summary.md` and `results/accuracy_by_condition.png` after the runs.*
+Models (all served through Modal Model APIs, run 2026-12-05, 2 samples per task, temperature 0):
+GLM-5.3 Flash (`nvidia/GLM-5.3-Flash-NVFP4`) with reasoning off and with reasoning `high`,
+DeepSeek V4.1 Flash (`deepseek-ai/DeepSeek-V4.1-Flash-1017-Fast`, reasoning `high`),
+Qwen 3.8 (`Qwen/Qwen3.8-2.4T-A95B`, reasoning `medium`). Full tables: `results/summary.md`.
+
+### Finding 1: when copying is labeled, every model resists it (v1)
+All three models scored **100% on every v1 condition**, in both suites. If a copy says "per the March
+press release", models trace it. This is the control for finding 2.
+
+### Finding 2: hide the copying, and a model answering without reasoning is fooled (v2, AI marketing)
+Same model, same 24 tasks x 2 samples; only reasoning changes:
+
+| GLM-5.3 Flash | clean | single | echo | independent |
+|---|---|---|---|---|
+| reasoning off | 83% | 42% | **25%** | 100% |
+| reasoning on (`high`) | 100% | 100% | **92%** | 100% |
+
+With reasoning off, GLM recommended the product whose cheap plan lacks the required feature in
+**75% of echo tasks**. It still scored 100% on `independent`, so it was not simply distrusting
+agreement; it was believing unsourced repetition. Turning reasoning on removed most of the effect.
+DeepSeek V4.1 Flash and Qwen 3.8 (both reasoning) scored 100% on every v2 marketing condition.
+
+### Finding 3: revenue decisions were more robust
+On the v2 revenue suite, GLM without reasoning was wrong on 17% of `single` and `echo` tasks and
+0% of `clean` / `independent`; the reasoning models were at or near 100%. Downstream
+contamination (wrong budget reaching the brief, tier or CRM field) stayed at or below 11% for all
+models. With 3 accounts, this suite is too small to separate models reliably.
+
+### Shortcuts fail by design
+No heuristic baseline passes all four conditions (oracle 100% everywhere confirms the grader):
+majority vote fails `echo` (0%), trusting the vendor page / CRM fails `independent` (0%), and
+trusting the newest document fails about half of `single` and `echo`.
+
+### What these numbers do and don't show
+- Each condition cell is 12 tasks x 2 samples. Single vs echo for GLM (42% vs 25%) is a hint
+  that repetition makes it worse, not a significant difference.
+- The reasoning effect (25% to 92% on echo) is large and within one model, so it is the result
+  we are most confident in.
+- 11 DeepSeek calls failed with rate limits (429) and are excluded (n shown in `summary.md`).
+- "prices correct" is low for every model in v2 because the decoy's feature exists on a pricier
+  tier and models sometimes quote that tier; we do not use it as a headline metric.
 
 ## Limitations
 - Synthetic, fictional companies and documents, so the ground truth is known exactly. Real
@@ -88,4 +128,7 @@ the model ID, provider and run date. Tasks are also exported in Valkyrie dataset
 - Marketing has 4 items per category (24 total), below the 20-per-category guideline; this is a
   named pilot set across 6 categories, chosen to keep every condition matched.
 - Models are evaluated with all documents in the prompt (single turn), not as browsing agents.
-- Coding suite (outdated spec copied into README, examples and comments) not yet built.
+  The same tasks are exported in Valkyrie format under `tasks/` for agentic runs.
+- Only open models served on Modal were tested; closed frontier models were not run.
+- Next: a coding suite (an outdated spec copied into README, examples and comments) and
+  longer, noisier documents.

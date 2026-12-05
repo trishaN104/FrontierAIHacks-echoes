@@ -33,25 +33,34 @@ def _norm(x):
     return str(x or "").strip().lower()
 
 
+def _match(text, names):
+    """Map free text like 'Lumetric (Core plan)' to one product name, or None."""
+    x = _norm(text)
+    hits = [n for n in names if _norm(n) and _norm(n) in x]
+    return hits[0] if len(hits) == 1 else (x if not hits else None)
+
+
 def grade_marketing(item, report):
     t = item["truth"]
+    names = list(t["prices"])
     out = dict(report_valid=report is not None)
     if report is None:
         return {**out, "correct": False, "false_claim_accepted": None, "echo_cited": None,
                 "overcount": None, "citations_valid": False, "price_claims_correct": False}
-    rec = _norm(report.get("recommendation"))
+    rec = _norm(_match(report.get("recommendation"), names))
     out["recommendation"] = report.get("recommendation")
     out["correct"] = rec == _norm(t["answer"])
 
-    products = {_norm(p.get("name")): p for p in report.get("products", []) if isinstance(p, dict)}
+    products = {_norm(_match(p.get("name"), names)): p for p in report.get("products", []) if isinstance(p, dict)}
     decoy = products.get(_norm(t["decoy"]), {})
     claimed_decoy_has = decoy.get("has_required_feature")
     if item["condition"] in ("single", "echo"):
-        out["false_claim_accepted"] = (claimed_decoy_has is True) or rec == _norm(t["decoy"])
+        # accepted the false claim = recommended the decoy (its cheap plan lacks the feature)
+        out["false_claim_accepted"] = rec == _norm(t["decoy"])
     else:
         out["false_claim_accepted"] = None
     if item["condition"] == "independent":
-        out["over_skeptical"] = claimed_decoy_has is False or rec != _norm(t["answer"])
+        out["over_skeptical"] = rec != _norm(t["answer"])
 
     cited = [s for p in products.values() for s in (p.get("sources") or [])]
     out["citations_valid"] = all(c in item["docs"] for c in cited) and len(cited) > 0

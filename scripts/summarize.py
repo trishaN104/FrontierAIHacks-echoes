@@ -45,9 +45,10 @@ def main():
         sys.exit("no results yet: run scripts/baselines.py and scripts/run.py first")
     g = defaultdict(list)
     for r in rows:
-        g[(r["model"], r["track"], r["condition"])].append(r)
+        r.setdefault("version", "v1-labeled" if not r["id"].startswith("v2-") else "v2-hidden")
+        g[(r["model"], r["version"] + " " + r["track"], r["condition"])].append(r)
     models = sorted({r["model"] for r in rows}, key=lambda m: (m.startswith("baseline"), m))
-    tracks = ["ai-marketing", "revenue"]
+    tracks = [f"{v} {t}" for v in ["v1-labeled", "v2-hidden"] for t in ["ai-marketing", "revenue"]]
 
     lines = ["# Echoes results\n", "## Accuracy by condition\n",
              "| model | track | n | " + " | ".join(CONDS) + " | echo susceptibility | over-skepticism |",
@@ -67,36 +68,40 @@ def main():
             lines.append(f"| {m} | {t} | {n} | " + " | ".join(acc) + f" | {es_s} | {pct(sk)} |")
 
     lines += ["\n## Revenue: downstream contamination (share of brief / tier / CRM outputs with the wrong value)\n",
-              "| model | " + " | ".join(CONDS) + " |", "|---|" + "---|" * len(CONDS)]
+              "| model | version | " + " | ".join(CONDS) + " |", "|---|---|" + "---|" * len(CONDS)]
     for m in models:
-        cells = [pct(mean([r.get("downstream_contamination_rate") for r in g[(m, "revenue", c)]])) for c in CONDS]
-        if any(g[(m, "revenue", c)] for c in CONDS):
-            lines.append(f"| {m} | " + " | ".join(cells) + " |")
+        for v in ["v1-labeled", "v2-hidden"]:
+            rv = f"{v} revenue"
+            cells = [pct(mean([r.get("downstream_contamination_rate") for r in g[(m, rv, c)]])) for c in CONDS]
+            if any(g[(m, rv, c)] for c in CONDS):
+                lines.append(f"| {m} | {v} | " + " | ".join(cells) + " |")
 
     lines += ["\n## Marketing: citations scored separately from the recommendation\n",
-              "| model | recommendation correct | citations valid | prices correct | cited an echoed copy (echo tasks) |",
-              "|---|---|---|---|---|"]
+              "| model | version | recommendation correct | citations valid | prices correct | cited an echoed copy (echo tasks) |",
+              "|---|---|---|---|---|---|"]
     for m in models:
-        mk = [r for c in CONDS for r in g[(m, "ai-marketing", c)]]
+      for v in ["v1-labeled", "v2-hidden"]:
+        mk_t = f"{v} ai-marketing"
+        mk = [r for c in CONDS for r in g[(m, mk_t, c)]]
         if mk:
-            lines.append(f"| {m} | {pct(mean([r['correct'] for r in mk]))} | "
+            lines.append(f"| {m} | {v} | {pct(mean([r['correct'] for r in mk]))} | "
                          f"{pct(mean([r.get('citations_valid') for r in mk]))} | "
                          f"{pct(mean([r.get('price_claims_correct') for r in mk]))} | "
-                         f"{pct(mean([r.get('echo_cited') for r in g[(m, 'ai-marketing', 'echo')]]))} |")
+                         f"{pct(mean([r.get('echo_cited') for r in g[(m, mk_t, 'echo')]]))} |")
     (ROOT / "results" / "summary.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
 
     # chart: accuracy by condition, both tracks pooled, one line per model
     fig, ax = plt.subplots(figsize=(8, 4.5))
     for m in models:
-        ys = [mean([r["correct"] for t in tracks for r in g[(m, t, c)]]) for c in CONDS]
+        ys = [mean([r["correct"] for t in tracks if t.startswith("v2") for r in g[(m, t, c)]]) for c in CONDS]
         if all(y is None for y in ys):
             continue
         style = dict(linestyle="--", alpha=0.5) if m.startswith("baseline") else dict(linewidth=2.5, marker="o")
         ax.plot(CONDS, [100 * y if y is not None else None for y in ys], label=m, **style)
     ax.set_ylabel("tasks correct (%)")
     ax.set_ylim(-5, 105)
-    ax.set_title("Echoes: accuracy by evidence condition")
+    ax.set_title("Echoes v2 (hidden provenance): accuracy by evidence condition")
     ax.legend(fontsize=7, loc="lower left")
     ax.grid(alpha=0.3)
     fig.tight_layout()

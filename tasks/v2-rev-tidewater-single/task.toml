@@ -1,0 +1,9 @@
+# ASSUMPTION TO VERIFY: field names besides [environment] docker_image / workdir
+[metadata]
+version = "v2-hidden"
+track = "revenue"
+condition = "single"
+
+[environment]
+docker_image = "python:3.12-slim"
+workdir = "/app"

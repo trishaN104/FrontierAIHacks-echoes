@@ -1,5 +1,6 @@
 # ASSUMPTION TO VERIFY: field names besides [environment] docker_image / workdir
 [metadata]
+version = "v1-labeled"
 track = "ai-marketing"
 condition = "echo"
 
