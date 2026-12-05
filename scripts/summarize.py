@@ -4,7 +4,7 @@
   echo susceptibility  = false-claim acceptance in `echo` minus in `single`
   over-skepticism      = share of `independent` tasks where the model rejected a true,
                          independently confirmed claim
-  downstream contamination (revenue) = share of brief / tier / CRM outputs carrying the wrong value
+  downstream contamination (revenue) = share of the budget field, CRM field and brief that carry the wrong value
 
 Usage:  python scripts/summarize.py   -> results/summary.md and results/accuracy_by_condition.png
 """
@@ -73,7 +73,7 @@ def main():
             es_s = "n/a" if es is None else f"{es * 100:+.0f} pts"
             lines.append(f"| {m} | {t} | {n} | " + " | ".join(acc) + f" | {es_s} | {pct(sk)} |")
 
-    lines += ["\n## Revenue: downstream contamination (share of brief / tier / CRM outputs with the wrong value)\n",
+    lines += ["\n## Revenue: downstream contamination (share of budget field / CRM field / brief with the wrong value)\n",
               "| model | version | " + " | ".join(CONDS) + " |", "|---|---|" + "---|" * len(CONDS)]
     for m in models:
         for v in ["v1-labeled", "v2-hidden"]:

@@ -62,7 +62,7 @@ authoritative source, so "trust the newest document" does not solve the task.
 - **accuracy** per condition
 - **echo susceptibility** = false-claim acceptance in `echo` minus in `single`
 - **over-skepticism** = rejecting a true, independently confirmed claim in `independent`
-- **downstream contamination** (revenue) = share of brief / tier / CRM outputs with the wrong value
+- **downstream contamination** (revenue) = share of budget field / CRM field / brief with the wrong value
 - **citations valid**, **cited an echoed copy**, **independent-source overcount**
 
 All grading is deterministic code (`echoes/grade.py`); no model grades another model.
@@ -125,7 +125,7 @@ Echoes does not claim to measure general source-independence detection.
 ### Finding 3: revenue decisions were more robust
 On the v2 revenue suite, GLM without reasoning was wrong on 17% of `single` and `echo` tasks and
 0% of `clean` / `independent` (we did not split these failures by cause); the reasoning models were at or near 100%. Downstream
-contamination (wrong budget reaching the brief, tier or CRM field) stayed at or below 11% for all
+contamination (wrong budget in the budget field, CRM field or brief) stayed at or below 11% for all
 models. With 3 accounts, this suite is too small to separate models reliably.
 
 ### Shortcuts fail by design
